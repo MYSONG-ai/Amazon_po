@@ -8,6 +8,7 @@ unconfirmed purchase orders are found.
 from __future__ import annotations
 
 import logging
+import json
 import os
 from dataclasses import dataclass
 from datetime import datetime
@@ -396,6 +397,9 @@ def fetch_unconfirmed_pos(account: AccountConfig) -> list[dict[str, Any]]:
 
 def build_message(rows: list[dict[str, Any]], asin_names: dict[str, str] | None = None) -> str:
     asin_names = asin_names or {}
+    ids_path = os.path.join(os.path.dirname(__file__), "product_ids.json")
+    with open(ids_path, encoding="utf-8-sig") as source:
+        product_ids = json.load(source)
     now = datetime.now(CST)
     now_str = now.strftime("%Y-%m-%d %H:%M")
     currency = next((row.get("currency") for row in rows if row.get("currency")), "EUR")
@@ -436,6 +440,9 @@ def build_message(rows: list[dict[str, Any]], asin_names: dict[str, str] | None 
                     or item.get("product_id")
                     or "Unknown item"
                 )
+                product_id = product_ids.get(item.get("product_id", ""))
+                if product_id:
+                    label = f"{product_id} {label}"
                 lines.append(f"    {label} * {item.get('quantity', 0)}")
             shown += 1
         lines.append("")
