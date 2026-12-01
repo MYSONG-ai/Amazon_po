@@ -1,0 +1,35 @@
+name: Export Italy Weekly Sales
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        required: true
+        default: '2026-11-23'
+      end:
+        required: true
+        default: '2026-11-29'
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download reports
+        env:
+          SP_LWA_APP_ID: ${{ secrets.IT_SP_LWA_APP_ID }}
+          SP_LWA_CLIENT_SECRET: ${{ secrets.IT_SP_LWA_CLIENT_SECRET }}
+          SP_REFRESH_TOKEN: ${{ secrets.IT_SP_REFRESH_TOKEN }}
+          EXPORT_START: ${{ inputs.start }}
+          EXPORT_END: ${{ inputs.end }}
+        run: python export_it_weekly.py --start "$EXPORT_START" --end "$EXPORT_END"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: italy-weekly-data
+          path: weekly_export/
+          retention-days: 7
